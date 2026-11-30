@@ -10,6 +10,22 @@ export default function CVEs() {
 
   const cves = [
     {
+      cveId: 'GHSA-8g7j-49xg-8wf3',
+      cvss: 'HIGH',
+      system: 'SAP AI SDK JS',
+      name: 'SAP Security Advisory',
+      link: 'https://github.com/SAP/ai-sdk-js/security/advisories/GHSA-8g7j-49xg-8wf3',
+      description: 'Vulnerability in SAP AI SDK for JavaScript (SAP SE, Germany). Credited on official SAP Security Researcher Credits — November 2026.'
+    },
+    {
+      cveId: 'GHSA-5j4v-77rx-h5qg',
+      cvss: 'HIGH',
+      system: 'PeerTube',
+      name: 'Cross-instance Video Takeover',
+      link: 'https://github.com/Chocobozzz/PeerTube/security/advisories/GHSA-5j4v-77rx-h5qg',
+      description: 'Cross-instance remote video takeover via ActivityPub redirect actor spoofing. Allowed malicious remote servers to impersonate actors and modify or delete federated videos. Patched in PeerTube v8.3.2.'
+    },
+    {
       cveId: 'CVE-2026-22038',
       cvss: 'CVSS 8.1',
       system: 'AutoGPT',
@@ -68,7 +84,7 @@ export default function CVEs() {
           </motion.h2>
         </div>
 
-        <p className={styles.subtext}>5 Official Disclosures</p>
+        <p className={styles.subtext}>7 Official Disclosures</p>
 
         <motion.div
           className={styles.list}
