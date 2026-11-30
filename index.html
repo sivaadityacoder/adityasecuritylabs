@@ -68,6 +68,120 @@
         
         <!-- HERO -->
         <section id="hero">
+
+            <!-- CVE SLIDING TICKER PANEL (LEFT SIDE) -->
+            <div class="cve-ticker-panel" aria-label="CVE Disclosures">
+                <div class="cve-ticker-header">
+                    <span class="cve-ticker-led"></span>
+                    <span class="cve-ticker-label">VERIFIED DISCLOSURES</span>
+                </div>
+                <div class="cve-ticker-viewport">
+                    <div class="cve-ticker-track" id="cveTickerTrack">
+
+                        <!-- SAP -->
+                        <div class="cve-slide">
+                            <div class="cve-slide-logo-wrap">
+                                <img src="https://upload.wikimedia.org/wikipedia/commons/5/59/SAP_2011_logo.svg" alt="SAP" class="cve-slide-logo" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">
+                                <span class="cve-slide-logo-fallback" style="display:none">SAP</span>
+                            </div>
+                            <div class="cve-slide-body">
+                                <span class="cve-slide-id">GHSA-8g7j-49xg-8wf3</span>
+                                <span class="cve-slide-severity cve-sev-high">HIGH</span>
+                                <div class="cve-slide-company">SAP SE · Germany</div>
+                                <div class="cve-slide-title">AI SDK for JavaScript</div>
+                                <div class="cve-slide-desc">Credited on official SAP Security Researcher Credits — November 2026</div>
+                                <a href="https://github.com/SAP/ai-sdk-js/security/advisories/GHSA-8g7j-49xg-8wf3" target="_blank" rel="noopener" class="cve-slide-link">View Advisory ↗</a>
+                            </div>
+                        </div>
+
+                        <!-- PeerTube -->
+                        <div class="cve-slide">
+                            <div class="cve-slide-logo-wrap">
+                                <img src="https://upload.wikimedia.org/wikipedia/commons/thumb/e/e5/PeerTube_Logo.png/240px-PeerTube_Logo.png" alt="PeerTube" class="cve-slide-logo" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">
+                                <span class="cve-slide-logo-fallback" style="display:none">PeerTube</span>
+                            </div>
+                            <div class="cve-slide-body">
+                                <span class="cve-slide-id">GHSA-5j4v-77rx-h5qg</span>
+                                <span class="cve-slide-severity cve-sev-high">HIGH</span>
+                                <div class="cve-slide-company">PeerTube · France</div>
+                                <div class="cve-slide-title">Cross-instance Video Takeover</div>
+                                <div class="cve-slide-desc">ActivityPub redirect actor spoofing — remote video metadata/file takeover. Patched v8.3.2</div>
+                                <a href="https://github.com/Chocobozzz/PeerTube/security/advisories/GHSA-5j4v-77rx-h5qg" target="_blank" rel="noopener" class="cve-slide-link">View Advisory ↗</a>
+                            </div>
+                        </div>
+
+                        <!-- AutoGPT -->
+                        <div class="cve-slide">
+                            <div class="cve-slide-logo-wrap">
+                                <img src="https://avatars.githubusercontent.com/u/130127444?s=200&v=4" alt="AutoGPT" class="cve-slide-logo" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">
+                                <span class="cve-slide-logo-fallback" style="display:none">AutoGPT</span>
+                            </div>
+                            <div class="cve-slide-body">
+                                <span class="cve-slide-id">CVE-2026-22038</span>
+                                <span class="cve-slide-severity cve-sev-high">CVSS 8.1</span>
+                                <div class="cve-slide-company">AutoGPT Platform</div>
+                                <div class="cve-slide-title">Secrets Leak via Logging</div>
+                                <div class="cve-slide-desc">API keys exposed via unsanitized logging in Stagehand integration. CWE-532.</div>
+                                <a href="https://nvd.nist.gov/vuln/detail/CVE-2026-22038" target="_blank" rel="noopener" class="cve-slide-link">NVD Record ↗</a>
+                            </div>
+                        </div>
+
+                        <!-- Flowise -->
+                        <div class="cve-slide">
+                            <div class="cve-slide-logo-wrap">
+                                <img src="https://avatars.githubusercontent.com/u/125806138?s=200&v=4" alt="Flowise" class="cve-slide-logo" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">
+                                <span class="cve-slide-logo-fallback" style="display:none">Flowise</span>
+                            </div>
+                            <div class="cve-slide-body">
+                                <span class="cve-slide-id">CVE-2026-73484</span>
+                                <span class="cve-slide-severity cve-sev-critical">CVSS 8.6</span>
+                                <div class="cve-slide-company">FlowiseAI</div>
+                                <div class="cve-slide-title">Python Sandbox Escape</div>
+                                <div class="cve-slide-desc">Arbitrary code execution via native Pandas method restrictions bypass in LLM orchestration layer.</div>
+                                <a href="https://nvd.nist.gov/vuln/detail/CVE-2026-73484" target="_blank" rel="noopener" class="cve-slide-link">NVD Record ↗</a>
+                            </div>
+                        </div>
+
+                        <!-- Qdrant -->
+                        <div class="cve-slide">
+                            <div class="cve-slide-logo-wrap">
+                                <img src="https://avatars.githubusercontent.com/u/73504361?s=200&v=4" alt="Qdrant" class="cve-slide-logo" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">
+                                <span class="cve-slide-logo-fallback" style="display:none">Qdrant</span>
+                            </div>
+                            <div class="cve-slide-body">
+                                <span class="cve-slide-id">CVSS 9.1 · Critical</span>
+                                <span class="cve-slide-severity cve-sev-critical">CRITICAL</span>
+                                <div class="cve-slide-company">Qdrant Vector DB</div>
+                                <div class="cve-slide-title">Critical Vulnerability</div>
+                                <div class="cve-slide-desc">Security research & bug bounty award (CVSS 9.1 Critical). Disclosed and remediated — Jul 2026.</div>
+                                <a href="#research" class="cve-slide-link">View Research ↗</a>
+                            </div>
+                        </div>
+
+                        <!-- Trilium Notes -->
+                        <div class="cve-slide">
+                            <div class="cve-slide-logo-wrap">
+                                <img src="https://avatars.githubusercontent.com/u/68336043?s=200&v=4" alt="Trilium" class="cve-slide-logo" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">
+                                <span class="cve-slide-logo-fallback" style="display:none">Trilium</span>
+                            </div>
+                            <div class="cve-slide-body">
+                                <span class="cve-slide-id">CVE-2025-68621</span>
+                                <span class="cve-slide-severity cve-sev-medium">CVSS 7.4</span>
+                                <div class="cve-slide-company">Trilium Notes</div>
+                                <div class="cve-slide-title">Timing Attack Auth Bypass</div>
+                                <div class="cve-slide-desc">HMAC timing side-channel enabling authentication bypass in sync protocol. CWE-208.</div>
+                                <a href="https://nvd.nist.gov/vuln/detail/CVE-2025-68621" target="_blank" rel="noopener" class="cve-slide-link">NVD Record ↗</a>
+                            </div>
+                        </div>
+
+                    </div><!-- /cve-ticker-track -->
+                </div><!-- /cve-ticker-viewport -->
+
+                <!-- Dots navigation -->
+                <div class="cve-ticker-dots" id="cveTickerDots"></div>
+            </div>
+            <!-- /CVE TICKER PANEL -->
+
             <!-- CHECK POINT STYLE REAL-TIME CYBER ATTACK THREATMAP GLOBE -->
             <div class="hero-globe-wrap">
                 <canvas id="earthCanvas" aria-hidden="true"></canvas>
@@ -698,5 +812,75 @@
     <script src="three.min.js"></script>
     <script src="earth-globe.js"></script>
     <script src="app.js"></script>
+
+    <!-- CVE TICKER AUTO-SLIDE -->
+    <script>
+    (function() {
+      var track  = document.getElementById('cveTickerTrack');
+      var dotsEl = document.getElementById('cveTickerDots');
+      if (!track || !dotsEl) return;
+
+      var slides  = track.querySelectorAll('.cve-slide');
+      var total   = slides.length;
+      var current = 0;
+      var timer;
+
+      /* Build dot buttons */
+      function buildDots() {
+        dotsEl.innerHTML = '';
+        for (var i = 0; i < total; i++) {
+          (function(idx) {
+            var btn = document.createElement('button');
+            btn.className = 'cve-dot' + (idx === 0 ? ' active' : '');
+            btn.setAttribute('aria-label', 'CVE slide ' + (idx + 1));
+            btn.addEventListener('click', function() { goTo(idx, true); });
+            dotsEl.appendChild(btn);
+          })(i);
+        }
+      }
+
+      function updateDots() {
+        var dots = dotsEl.querySelectorAll('.cve-dot');
+        for (var i = 0; i < dots.length; i++) {
+          dots[i].classList.toggle('active', i === current);
+        }
+      }
+
+      function goTo(idx, resetTimer) {
+        current = ((idx % total) + total) % total;
+        var slideH = slides[0] ? slides[0].offsetHeight : 0;
+        track.style.transform = 'translateY(-' + (current * slideH) + 'px)';
+        updateDots();
+        if (resetTimer) {
+          clearInterval(timer);
+          startTimer();
+        }
+      }
+
+      function startTimer() {
+        timer = setInterval(function() { goTo(current + 1, false); }, 3800);
+      }
+
+      /* Pause on hover */
+      var panel = track.closest ? track.closest('.cve-ticker-panel') : null;
+      if (panel) {
+        panel.addEventListener('mouseenter', function() { clearInterval(timer); });
+        panel.addEventListener('mouseleave', function() { startTimer(); });
+      }
+
+      /* Init */
+      buildDots();
+      startTimer();
+
+      /* Recalculate on resize */
+      window.addEventListener('resize', function() {
+        track.style.transition = 'none';
+        goTo(current, false);
+        requestAnimationFrame(function() {
+          track.style.transition = '';
+        });
+      });
+    })();
+    </script>
 </body>
 </html>
