@@ -823,9 +823,10 @@
       var slides  = track.querySelectorAll('.cve-slide');
       var total   = slides.length;
       var current = 0;
-      var timer;
+      var paused  = false;
+      var animId;
 
-      /* Build dot buttons */
+      /* ── Build dot buttons ── */
       function buildDots() {
         dotsEl.innerHTML = '';
         for (var i = 0; i < total; i++) {
@@ -833,7 +834,7 @@
             var btn = document.createElement('button');
             btn.className = 'cve-dot' + (idx === 0 ? ' active' : '');
             btn.setAttribute('aria-label', 'CVE slide ' + (idx + 1));
-            btn.addEventListener('click', function() { goTo(idx, true); });
+            btn.addEventListener('click', function() { jumpTo(idx); });
             dotsEl.appendChild(btn);
           })(i);
         }
@@ -846,40 +847,75 @@
         }
       }
 
-      function goTo(idx, resetTimer) {
-        current = ((idx % total) + total) % total;
-        var slideH = slides[0] ? slides[0].offsetHeight : 0;
-        track.style.transform = 'translateY(-' + (current * slideH) + 'px)';
-        updateDots();
-        if (resetTimer) {
-          clearInterval(timer);
-          startTimer();
-        }
+      function slideHeight() {
+        return slides[current] ? slides[current].offsetHeight : 210;
       }
 
-      function startTimer() {
-        timer = setInterval(function() { goTo(current + 1, false); }, 3800);
+      /* Instant jump (no animation) for dot clicks or resize */
+      function jumpTo(idx) {
+        current = ((idx % total) + total) % total;
+        track.style.transition = 'none';
+        track.style.transform  = 'translateY(-' + (current * slideHeight()) + 'px)';
+        updateDots();
+        /* restore transition after a tick */
+        requestAnimationFrame(function() {
+          requestAnimationFrame(function() {
+            track.style.transition = '';
+          });
+        });
+        /* restart cycle from this card */
+        clearTimeout(animId);
+        if (!paused) schedulNext();
+      }
+
+      /* Smooth slow slide to the next card */
+      function slideNext() {
+        if (paused) return;
+        current = (current + 1) % total;
+        track.style.transform = 'translateY(-' + (current * slideHeight()) + 'px)';
+        updateDots();
+        schedulNext();
+      }
+
+      /*
+       * Timing:
+       *  – Each card is visible for 3.5 s (reading time)
+       *  – The CSS transition takes 1.1 s (the slow glide itself)
+       *  – We schedule the NEXT card after 3.5 s, so the glide
+       *    overlaps the tail end of the display window
+       */
+      function schedulNext() {
+        clearTimeout(animId);
+        animId = setTimeout(slideNext, 3500);
       }
 
       /* Pause on hover */
       var panel = track.closest ? track.closest('.cve-ticker-panel') : null;
       if (panel) {
-        panel.addEventListener('mouseenter', function() { clearInterval(timer); });
-        panel.addEventListener('mouseleave', function() { startTimer(); });
+        panel.addEventListener('mouseenter', function() {
+          paused = true;
+          clearTimeout(animId);
+        });
+        panel.addEventListener('mouseleave', function() {
+          paused = false;
+          schedulNext();
+        });
       }
-
-      /* Init */
-      buildDots();
-      startTimer();
 
       /* Recalculate on resize */
       window.addEventListener('resize', function() {
         track.style.transition = 'none';
-        goTo(current, false);
+        track.style.transform  = 'translateY(-' + (current * slideHeight()) + 'px)';
         requestAnimationFrame(function() {
-          track.style.transition = '';
+          requestAnimationFrame(function() {
+            track.style.transition = '';
+          });
         });
       });
+
+      /* ── Init ── */
+      buildDots();
+      schedulNext();
     })();
     </script>
 </body>
