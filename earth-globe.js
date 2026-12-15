@@ -55,9 +55,12 @@
   let width = 0, height = 0;
   const GLOBE_RADIUS = 2.45;
 
-  // Interactive mouse tilt & 3D rotation
+  // Interactive mouse tilt, touch drag & scroll-linked 3D rotation
   let targetRotationY = 0;
   let targetRotationX = 0;
+  let scrollTiltX = 0;
+  let scrollRotVelocityY = 0;
+  let lastScrollY = window.scrollY || window.pageYOffset || 0;
   let mouseX = 0, mouseY = 0;
   let isDragging = false, lastDragX = 0, lastDragY = 0;
 
@@ -73,13 +76,13 @@
     if (!canvas || typeof THREE === 'undefined') return;
 
     const parent = canvas.parentElement;
-    width = parent ? parent.clientWidth : 820;
-    height = parent ? parent.clientHeight : 820;
+    width = (parent && parent.clientWidth) ? parent.clientWidth : 720;
+    height = (parent && parent.clientHeight) ? parent.clientHeight : 720;
 
-    // 1. Three.js Scene & Perspective Camera
+    // 1. Three.js Scene & Perspective Camera (framed so full sphere + rings stay unclipped & round)
     scene = new THREE.Scene();
     camera = new THREE.PerspectiveCamera(40, width / height, 0.1, 100);
-    camera.position.z = 6.6;
+    camera.position.z = 9.0;
 
     // 2. High-Performance WebGL Renderer with Alpha Transparency ("Transplate")
     renderer = new THREE.WebGLRenderer({
@@ -88,7 +91,7 @@
       antialias: true,
       powerPreference: 'high-performance'
     });
-    renderer.setSize(width, height);
+    renderer.setSize(width, height, false);
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     renderer.setClearColor(0x000000, 0); // 100% transparent backdrop
 
@@ -124,19 +127,19 @@
       globeMesh.rotation.y = 1.8;
       scene.add(globeMesh);
 
-      // 5. Atmospheric Soft Blue Outer Rim Halo
-      const atmoGeo = new THREE.SphereGeometry(GLOBE_RADIUS * 1.018, 48, 48);
+      // 5. Atmospheric Soft Blue Outer Rim Halo (enhances round silhouette)
+      const atmoGeo = new THREE.SphereGeometry(GLOBE_RADIUS * 1.032, 64, 64);
       const atmoMat = new THREE.MeshBasicMaterial({
         color: 0x3b82f6,
         transparent: true,
-        opacity: 0.15,
+        opacity: 0.19,
         side: THREE.BackSide
       });
       atmosphereMesh = new THREE.Mesh(atmoGeo, atmoMat);
       scene.add(atmosphereMesh);
 
-      // 6. Dual Floating Glass Orbit Rings ("add glass and transplate")
-      const ringGeo1 = new THREE.RingGeometry(GLOBE_RADIUS * 1.26, GLOBE_RADIUS * 1.33, 64);
+      // 6. Dual Floating Glass Orbit Rings (proportioned cleanly within canvas)
+      const ringGeo1 = new THREE.RingGeometry(GLOBE_RADIUS * 1.15, GLOBE_RADIUS * 1.20, 64);
       const ringMat1 = new THREE.MeshBasicMaterial({
         color: 0x3b82f6,
         transparent: true,
@@ -148,11 +151,11 @@
       glassRingMesh.rotation.y = 0.2;
       scene.add(glassRingMesh);
 
-      const ringGeo2 = new THREE.RingGeometry(GLOBE_RADIUS * 1.45, GLOBE_RADIUS * 1.47, 64);
+      const ringGeo2 = new THREE.RingGeometry(GLOBE_RADIUS * 1.26, GLOBE_RADIUS * 1.28, 64);
       const ringMat2 = new THREE.MeshBasicMaterial({
         color: 0x60a5fa,
         transparent: true,
-        opacity: 0.12,
+        opacity: 0.14,
         side: THREE.DoubleSide
       });
       glassRingMesh2 = new THREE.Mesh(ringGeo2, ringMat2);
@@ -173,6 +176,24 @@
 
     // Event Listeners for Resizing & 3D Interaction
     window.addEventListener('resize', onWindowResize, { passive: true });
+    if ('ResizeObserver' in window && parent) {
+      const resizeObs = new ResizeObserver(() => onWindowResize());
+      resizeObs.observe(parent);
+    }
+
+    // Scroll-linked Earth Rotation (rotates globe smoothly as the page scrolls)
+    window.addEventListener('scroll', () => {
+      const currentScrollY = window.scrollY || window.pageYOffset || 0;
+      const deltaY = currentScrollY - lastScrollY;
+      lastScrollY = currentScrollY;
+
+      scrollRotVelocityY = Math.max(-0.065, Math.min(0.065, scrollRotVelocityY + deltaY * 0.00042));
+      scrollTiltX = Math.max(-0.22, Math.min(0.28, currentScrollY * 0.00038));
+
+      if (isVisible && !animId && globeMesh) {
+        animId = requestAnimationFrame(animate);
+      }
+    }, { passive: true });
 
     const heroSection = document.getElementById('hero');
     if (heroSection) {
@@ -190,7 +211,7 @@
         targetRotationY = 0;
       }, { passive: true });
 
-      // Interactive 3D Drag Rotation (Check Point ThreatMap Style)
+      // Interactive 3D Drag Rotation (Desktop Mouse + Mobile Touch)
       canvas.addEventListener('mousedown', (e) => {
         isDragging = true;
         lastDragX = e.clientX;
@@ -208,6 +229,40 @@
       window.addEventListener('mouseup', () => {
         isDragging = false;
       });
+
+      // Mobile touch swipe rotation (preserves vertical page scroll)
+      let touchStartX = 0, touchStartY = 0, isTouchRotating = false;
+      canvas.addEventListener('touchstart', (e) => {
+        if (e.touches.length !== 1) return;
+        touchStartX = e.touches[0].clientX;
+        touchStartY = e.touches[0].clientY;
+        lastDragX = touchStartX;
+        lastDragY = touchStartY;
+        isTouchRotating = false;
+      }, { passive: true });
+      canvas.addEventListener('touchmove', (e) => {
+        if (e.touches.length !== 1 || !globeMesh) return;
+        const tx = e.touches[0].clientX;
+        const ty = e.touches[0].clientY;
+        const totalDx = Math.abs(tx - touchStartX);
+        const totalDy = Math.abs(ty - touchStartY);
+        if (!isTouchRotating && totalDx > 8 && totalDx > totalDy) {
+          isTouchRotating = true;
+          isDragging = true;
+        }
+        if (isTouchRotating) {
+          const dx = tx - lastDragX;
+          const dy = ty - lastDragY;
+          globeMesh.rotation.y += dx * 0.0065;
+          globeMesh.rotation.x = Math.max(-0.6, Math.min(0.6, globeMesh.rotation.x + dy * 0.003));
+        }
+        lastDragX = tx;
+        lastDragY = ty;
+      }, { passive: true });
+      canvas.addEventListener('touchend', () => {
+        isTouchRotating = false;
+        isDragging = false;
+      }, { passive: true });
     }
 
     // Performance Intersection Observer
@@ -219,7 +274,7 @@
             animId = requestAnimationFrame(animate);
           }
         });
-      }, { threshold: 0.05 });
+      }, { threshold: 0 });
       observer.observe(heroSection);
     }
   }
@@ -227,12 +282,15 @@
   function onWindowResize() {
     if (!canvas || !renderer || !camera) return;
     const parent = canvas.parentElement;
-    width = parent ? parent.clientWidth : 820;
-    height = parent ? parent.clientHeight : 820;
+    const nextW = parent ? parent.clientWidth : 720;
+    const nextH = parent ? parent.clientHeight : 720;
+    if (nextW <= 0 || nextH <= 0) return;
 
+    width = nextW;
+    height = nextH;
     camera.aspect = width / height;
     camera.updateProjectionMatrix();
-    renderer.setSize(width, height);
+    renderer.setSize(width, height, false);
   }
 
   // Convert Latitude/Longitude to 3D Cartesian coordinates on sphere
@@ -290,7 +348,7 @@
     // Compute elevated mid point in space for Check Point ballistic arc
     const vMid = vStart.clone().add(vEnd).multiplyScalar(0.5);
     const distance = vStart.distanceTo(vEnd);
-    vMid.normalize().multiplyScalar(GLOBE_RADIUS + Math.min(1.4, distance * 0.42));
+    vMid.normalize().multiplyScalar(GLOBE_RADIUS + Math.min(0.85, distance * 0.32));
 
     const curve = new THREE.QuadraticBezierCurve3(vStart, vMid, vEnd);
     const points = curve.getPoints(45);
@@ -336,17 +394,24 @@
       return;
     }
 
-    // Smooth continuous planetary rotation
+    // Smooth continuous planetary rotation + scroll-driven spin & tilt
     if (globeMesh && !isDragging) {
-      globeMesh.rotation.y += 0.0016;
-      globeMesh.rotation.x += (targetRotationX - globeMesh.rotation.x) * 0.04;
+      globeMesh.rotation.y += 0.0016 + scrollRotVelocityY;
+      const desiredRotX = targetRotationX + scrollTiltX;
+      globeMesh.rotation.x += (desiredRotX - globeMesh.rotation.x) * 0.045;
     }
 
     if (glassRingMesh) {
-      glassRingMesh.rotation.z += 0.0012;
+      glassRingMesh.rotation.z += 0.0012 + scrollRotVelocityY * 0.65;
     }
     if (glassRingMesh2) {
-      glassRingMesh2.rotation.z -= 0.0008;
+      glassRingMesh2.rotation.z -= 0.0008 + scrollRotVelocityY * 0.45;
+    }
+
+    // Smoothly damp scroll rotational momentum
+    scrollRotVelocityY *= 0.91;
+    if (Math.abs(scrollRotVelocityY) < 0.00001) {
+      scrollRotVelocityY = 0;
     }
 
     // Pulse target markers
