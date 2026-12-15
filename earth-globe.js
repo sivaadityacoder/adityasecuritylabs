@@ -49,11 +49,18 @@
   ];
 
   let scene, camera, renderer, globeMesh, atmosphereMesh, glassRingMesh, glassRingMesh2;
+  let satelliteOrbitGroup, satelliteGroup, satBeaconMesh, satBeaconHalo, satScanBeam;
   let animId = null;
   let isVisible = true;
   let canvas;
   let width = 0, height = 0;
   const GLOBE_RADIUS = 2.45;
+  const SAT_ORBIT_RADIUS = GLOBE_RADIUS * 1.23;
+
+  // Frame-rate independent smooth animation timing
+  let lastFrameTime = 0;
+  let elapsedTime = 0;
+  let satAngle = 1.15;
 
   // Interactive mouse tilt, touch drag & scroll-linked 3D rotation
   let targetRotationY = 0;
@@ -163,14 +170,16 @@
       glassRingMesh2.rotation.y = -0.15;
       scene.add(glassRingMesh2);
 
-      // 7. Initialize Audited Research Nodes on World
+      // 7. Initialize Audited Research Nodes on World & Orbiting 3D Security Satellite
       initTargetMarkers();
+      initSatellite();
 
       // Launch initial volley of ballistic attacks across world
       spawnAttackArc();
       spawnAttackArc();
       spawnAttackArc();
 
+      lastFrameTime = performance.now();
       animId = requestAnimationFrame(animate);
     });
 
@@ -191,6 +200,7 @@
       scrollTiltX = Math.max(-0.22, Math.min(0.28, currentScrollY * 0.00038));
 
       if (isVisible && !animId && globeMesh) {
+        lastFrameTime = performance.now();
         animId = requestAnimationFrame(animate);
       }
     }, { passive: true });
@@ -271,6 +281,7 @@
         entries.forEach(entry => {
           isVisible = entry.isIntersecting;
           if (isVisible && !animId) {
+            lastFrameTime = performance.now();
             animId = requestAnimationFrame(animate);
           }
         });
@@ -331,6 +342,184 @@
     });
   }
 
+  // Procedural solar-cell grid texture for 3D satellite wings
+  function createSolarPanelTexture() {
+    const texCanvas = document.createElement('canvas');
+    texCanvas.width = 128;
+    texCanvas.height = 64;
+    const ctx = texCanvas.getContext('2d');
+    if (ctx) {
+      ctx.fillStyle = '#0f2d6b';
+      ctx.fillRect(0, 0, 128, 64);
+
+      ctx.strokeStyle = 'rgba(147, 197, 253, 0.55)';
+      ctx.lineWidth = 2;
+      for (let x = 0; x <= 128; x += 16) {
+        ctx.beginPath();
+        ctx.moveTo(x, 0);
+        ctx.lineTo(x, 64);
+        ctx.stroke();
+      }
+      for (let y = 0; y <= 64; y += 16) {
+        ctx.beginPath();
+        ctx.moveTo(0, y);
+        ctx.lineTo(128, y);
+        ctx.stroke();
+      }
+
+      ctx.strokeStyle = '#60a5fa';
+      ctx.lineWidth = 3;
+      ctx.strokeRect(1.5, 1.5, 125, 61);
+    }
+    const texture = new THREE.CanvasTexture(texCanvas);
+    texture.anisotropy = 4;
+    return texture;
+  }
+
+  // Pure 3D Earth-Orbiting Telemetry Satellite
+  function initSatellite() {
+    satelliteOrbitGroup = new THREE.Group();
+    satelliteOrbitGroup.rotation.x = -0.44;
+    satelliteOrbitGroup.rotation.z = 0.32;
+    scene.add(satelliteOrbitGroup);
+
+    // Subtle 3D orbital track ring
+    const orbitPts = [];
+    const segs = 128;
+    for (let i = 0; i < segs; i++) {
+      const a = (i / segs) * Math.PI * 2;
+      orbitPts.push(new THREE.Vector3(Math.cos(a) * SAT_ORBIT_RADIUS, 0, Math.sin(a) * SAT_ORBIT_RADIUS));
+    }
+    const orbitGeo = new THREE.BufferGeometry().setFromPoints(orbitPts);
+    const orbitMat = new THREE.LineBasicMaterial({
+      color: 0x38bdf8,
+      transparent: true,
+      opacity: 0.22
+    });
+    const orbitTrack = new THREE.LineLoop(orbitGeo, orbitMat);
+    satelliteOrbitGroup.add(orbitTrack);
+
+    // 3D Spacecraft Assembly
+    satelliteGroup = new THREE.Group();
+
+    const chassisMat = new THREE.MeshStandardMaterial({
+      color: 0xe2e8f0,
+      metalness: 0.72,
+      roughness: 0.26
+    });
+    const goldFoilMat = new THREE.MeshStandardMaterial({
+      color: 0xf59e0b,
+      metalness: 0.84,
+      roughness: 0.22,
+      emissive: 0x78350f,
+      emissiveIntensity: 0.15
+    });
+    const darkMetalMat = new THREE.MeshStandardMaterial({
+      color: 0x1e293b,
+      metalness: 0.65,
+      roughness: 0.35
+    });
+
+    // Main octagonal spacecraft bus
+    const bus = new THREE.Mesh(new THREE.CylinderGeometry(0.068, 0.068, 0.145, 8), chassisMat);
+    satelliteGroup.add(bus);
+
+    // Gold thermal foil center band
+    const foilBand = new THREE.Mesh(new THREE.CylinderGeometry(0.072, 0.072, 0.048, 8), goldFoilMat);
+    satelliteGroup.add(foilBand);
+
+    // Solar wing boom
+    const boom = new THREE.Mesh(new THREE.CylinderGeometry(0.011, 0.011, 0.56, 8), darkMetalMat);
+    boom.rotation.z = Math.PI / 2;
+    satelliteGroup.add(boom);
+
+    // Twin solar wing arrays
+    const solarTex = createSolarPanelTexture();
+    const panelMat = new THREE.MeshStandardMaterial({
+      map: solarTex,
+      metalness: 0.45,
+      roughness: 0.28,
+      emissive: 0x1d4ed8,
+      emissiveIntensity: 0.24
+    });
+    const panelGeo = new THREE.BoxGeometry(0.21, 0.01, 0.095);
+
+    const leftPanel = new THREE.Mesh(panelGeo, panelMat);
+    leftPanel.position.set(-0.19, 0, 0);
+    leftPanel.rotation.x = 0.28;
+    satelliteGroup.add(leftPanel);
+
+    const rightPanel = new THREE.Mesh(panelGeo, panelMat);
+    rightPanel.position.set(0.19, 0, 0);
+    rightPanel.rotation.x = 0.28;
+    satelliteGroup.add(rightPanel);
+
+    // Top telemetry mast
+    const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.005, 0.009, 0.075, 8), darkMetalMat);
+    mast.position.set(0, 0.10, 0);
+    satelliteGroup.add(mast);
+
+    const mastTip = new THREE.Mesh(
+      new THREE.SphereGeometry(0.014, 10, 10),
+      new THREE.MeshBasicMaterial({ color: 0x2563eb })
+    );
+    mastTip.position.set(0, 0.14, 0);
+    satelliteGroup.add(mastTip);
+
+    // Earth-facing parabolic dish (+Z points at Earth via lookAt)
+    const dish = new THREE.Mesh(
+      new THREE.ConeGeometry(0.056, 0.036, 20, 1, true),
+      new THREE.MeshStandardMaterial({
+        color: 0xf8fafc,
+        metalness: 0.6,
+        roughness: 0.25,
+        side: THREE.DoubleSide
+      })
+    );
+    dish.rotation.x = -Math.PI / 2;
+    dish.position.set(0, 0, 0.088);
+    satelliteGroup.add(dish);
+
+    // Glowing telemetry beacon & soft halo
+    satBeaconMesh = new THREE.Mesh(
+      new THREE.SphereGeometry(0.02, 12, 12),
+      new THREE.MeshBasicMaterial({ color: 0x38bdf8 })
+    );
+    satBeaconMesh.position.set(0, 0, 0.104);
+    satelliteGroup.add(satBeaconMesh);
+
+    satBeaconHalo = new THREE.Mesh(
+      new THREE.SphereGeometry(0.036, 12, 12),
+      new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.35 })
+    );
+    satBeaconHalo.position.set(0, 0, 0.104);
+    satelliteGroup.add(satBeaconHalo);
+
+    // Subtle Earth-scanning downlink beam cone
+    satScanBeam = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.004, 0.075, 0.44, 16, 1, true),
+      new THREE.MeshBasicMaterial({
+        color: 0x38bdf8,
+        transparent: true,
+        opacity: 0.14,
+        side: THREE.DoubleSide,
+        depthWrite: false
+      })
+    );
+    satScanBeam.rotation.x = -Math.PI / 2;
+    satScanBeam.position.set(0, 0, 0.325);
+    satelliteGroup.add(satScanBeam);
+
+    // Initial orbital position facing Earth
+    satelliteGroup.position.set(
+      Math.cos(satAngle) * SAT_ORBIT_RADIUS,
+      0,
+      Math.sin(satAngle) * SAT_ORBIT_RADIUS
+    );
+    satelliteOrbitGroup.add(satelliteGroup);
+    satelliteGroup.lookAt(0, 0, 0);
+  }
+
   // Spawn dynamic ballistic attack arc across the globe
   function spawnAttackArc() {
     if (!globeMesh) return;
@@ -388,35 +577,66 @@
     });
   }
 
-  function animate() {
+  function animate(now) {
     if (!isVisible) {
       animId = null;
       return;
     }
 
+    const currentTime = now || performance.now();
+    if (!lastFrameTime) lastFrameTime = currentTime;
+    const dt = Math.min(Math.max((currentTime - lastFrameTime) / 1000, 0.001), 0.05);
+    lastFrameTime = currentTime;
+    const step = dt * 60; // Normalized 60fps delta for ultra-smooth motion across any refresh rate
+    elapsedTime += dt;
+
     // Smooth continuous planetary rotation + scroll-driven spin & tilt
     if (globeMesh && !isDragging) {
-      globeMesh.rotation.y += 0.0016 + scrollRotVelocityY;
+      globeMesh.rotation.y += (0.0016 + scrollRotVelocityY) * step;
       const desiredRotX = targetRotationX + scrollTiltX;
-      globeMesh.rotation.x += (desiredRotX - globeMesh.rotation.x) * 0.045;
+      const tiltAlpha = 1 - Math.pow(1 - 0.045, step);
+      globeMesh.rotation.x += (desiredRotX - globeMesh.rotation.x) * tiltAlpha;
     }
 
     if (glassRingMesh) {
-      glassRingMesh.rotation.z += 0.0012 + scrollRotVelocityY * 0.65;
+      glassRingMesh.rotation.z += (0.0012 + scrollRotVelocityY * 0.65) * step;
     }
     if (glassRingMesh2) {
-      glassRingMesh2.rotation.z -= 0.0008 + scrollRotVelocityY * 0.45;
+      glassRingMesh2.rotation.z -= (0.0008 + scrollRotVelocityY * 0.45) * step;
+    }
+
+    // Ultra-smooth 3D satellite orbit & Earth-facing telemetry pulse
+    if (satelliteGroup) {
+      satAngle += (0.0068 + scrollRotVelocityY * 0.35) * step;
+      satelliteGroup.position.set(
+        Math.cos(satAngle) * SAT_ORBIT_RADIUS,
+        0,
+        Math.sin(satAngle) * SAT_ORBIT_RADIUS
+      );
+      satelliteGroup.lookAt(0, 0, 0);
+
+      const pulse = 0.5 + 0.5 * Math.sin(elapsedTime * 3.8);
+      if (satBeaconMesh) {
+        satBeaconMesh.scale.setScalar(0.88 + pulse * 0.36);
+      }
+      if (satBeaconHalo) {
+        satBeaconHalo.scale.setScalar(0.9 + pulse * 0.72);
+        satBeaconHalo.material.opacity = 0.40 - pulse * 0.24;
+      }
+      if (satScanBeam) {
+        satScanBeam.material.opacity = 0.08 + pulse * 0.10;
+      }
     }
 
     // Smoothly damp scroll rotational momentum
-    scrollRotVelocityY *= 0.91;
+    scrollRotVelocityY *= Math.pow(0.91, step);
     if (Math.abs(scrollRotVelocityY) < 0.00001) {
       scrollRotVelocityY = 0;
     }
 
     // Pulse target markers
     targetMarkers.forEach(item => {
-      item.scale += 0.016;
+      item.scale += 0.016 * step;
       if (item.scale > 2.2) item.scale = 1.0;
       item.ring.scale.set(item.scale, item.scale, 1);
       item.ring.material.opacity = Math.max(0, 1 - (item.scale - 1) / 1.2) * 0.75;
@@ -425,8 +645,8 @@
     // Update surface shockwave impact rings (expanding ripples on globe)
     for (let i = impactRings.length - 1; i >= 0; i--) {
       const ring = impactRings[i];
-      ring.scale += 0.075;
-      ring.opacity -= 0.024;
+      ring.scale += 0.075 * step;
+      ring.opacity -= 0.024 * step;
       ring.mesh.scale.set(ring.scale, ring.scale, 1);
       ring.mesh.material.opacity = Math.max(0, ring.opacity);
 
@@ -441,7 +661,7 @@
     // Update moving ballistic attack missiles
     for (let i = liveArcs.length - 1; i >= 0; i--) {
       const arc = liveArcs[i];
-      arc.progress += arc.speed;
+      arc.progress += arc.speed * step;
 
       if (arc.progress >= 1.0) {
         // Attack hit world destination — trigger Check Point style shockwave ripple
@@ -463,7 +683,7 @@
     }
 
     // Spawn new attack periodically (maintains 4 to 6 simultaneous attacks)
-    attackTimer++;
+    attackTimer += step;
     if (attackTimer > 55) {
       attackTimer = 0;
       if (liveArcs.length < 6) {
